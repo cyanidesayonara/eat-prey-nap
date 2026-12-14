@@ -56,6 +56,10 @@ Put the tablet flat on the floor, on something that does not slide. Clean the
 screen. Stay in the room, keep sessions short, and end on a catch with a real
 treat: a cat that can never catch anything gets frustrated.
 
+## Support
+
+If you find this useful, you can [leave a tip on Ko-fi](https://ko-fi.com/santtunykanen).
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
