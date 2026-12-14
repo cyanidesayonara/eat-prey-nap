@@ -15,6 +15,12 @@ features: it holds the principle, the scope and the milestones.
 - `../path-of-leash-resistance` is a read-only reference for the export
   script, CI, icon generator, Back/pause/safe-area handling, synthesized audio
   and the test runner. Do not copy its `game.gd`, menus or world code.
+- **Visual design and prose (no generic AI/vibecoding tropes):** Keep the game
+  and `site/` faithful to Eat Prey Nap's warm straw/night/grey flat-print
+  aesthetic. Avoid telltale AI-slop UI tropes (thick colored left- or top-borders
+  on rounded dark cards, glowing neon borders/dots, generic gradient-text
+  headings, cluttered pill-badge walls) and AI prose tropes (em-dash overuse,
+  generic buzzwords like "delve"/"seamless"/"elevate", "not just X, it's Y").
 
 ## Tech
 
