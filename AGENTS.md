@@ -9,7 +9,8 @@ features: it holds the principle, the scope and the milestones.
 - **No AI attribution** in commits or pull requests: no co-author lines, no
   "generated with". CI checks the whole history.
 - Work on a branch and by pull request. Never push to `main`.
-- Ask the owner before fixing the package ID, installing tools, or adding any
+- The package ID is `fyi.santtu.catgame`, for good. Never change it.
+- Ask the owner before installing tools, or adding any
   Android permission. There is no internet permission, ever.
 - No recreation of the reference video's set, and no footage from it.
 - `../path-of-leash-resistance` is a read-only reference for the export

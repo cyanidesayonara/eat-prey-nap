@@ -56,7 +56,7 @@ your cat bites the screen or gets worked up, stop there.
 
 ## Before the first upload
 
-1. The package ID, for good.
+1. The package ID: `fyi.santtu.catgame`, chosen.
 2. The signing key, for good, and the same one for the APK on itch.
 3. The website live, for the privacy policy.
 4. A closed test, if the account needs one: probably 12 testers for 14 days.

@@ -105,14 +105,14 @@ Not in v1: laser dot, camera, ads, accounts, purchases, iOS.
   together with sleep, the real frame rate, heat and battery.
 - **M5 itch.** First public release, the way Leash Resistance does it: CI
   pushes a channel per build on a version tag. See below.
-- **M6 Play release.** New account, so probably 12 testers for 14 days.
+- **M6 Play release.** With a new account, 12 testers for 14 days.
 
 ## Where it ships
 
 itch first, then Google Play; the Microsoft Store only if it makes sense.
 
 - **itch, Android APK:** the real game. Also where the 12 Play testers can be
-  found. Needs the package ID and one signing key for good: an APK signed with
+  found. Needs one signing key for good: an APK signed with
   another key than Play's cannot be updated from Play, only reinstalled.
 - **Website:** GitHub Pages, with the web build to try. Same limits as below.
 - **itch, web:** a try-out, not the game. A browser tab is easy for a cat to
@@ -139,9 +139,11 @@ Also seen: EAT. SLEEP. PREY. (US, pet food) and the app Eat Prey Live.
 
 ## Open
 
-- **Package ID.** Neutral, without the title. `com.example.placeholder` until
-  the owner chooses; `tools/android_export.sh` refuses to build a release
-  with it. It can never change after the first upload.
+- **Package ID.** Chosen by Santtu, 2026-12-24: `fyi.santtu.catgame`, his domain
+  santtu.fyi and no title. It can never change after the first upload.
+- **Developer account.** Santtu tries to reopen his old one. The 12 testers for
+  14 days are asked of personal accounts made after 13 November 2023.
+  Trivial Purrsuit stays its own listing; this is a new app.
 - **Refresh rate on the tablet.** Nothing caps the frame rate, but whether
   Android gives the game more than 60 Hz has to be measured on the device. The
   start screen shows the frame rate.

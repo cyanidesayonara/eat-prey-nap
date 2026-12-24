@@ -27,9 +27,9 @@ if (( 10#$min > 99 || 10#$pat > 99 )); then
   echo "MINOR and PATCH must stay under 100 for the version code: $TAG"
   exit 1
 fi
-# the package ID is permanent once published, and is not chosen yet
-if grep -q 'unique_name="com.example' export_presets.cfg && [ "${ALLOW_PLACEHOLDER_ID:-0}" != 1 ]; then
-  echo "export_presets.cfg still has the placeholder package ID"
+# permanent once published: another ID would be another app
+if ! grep -q '^package/unique_name="fyi.santtu.catgame"$' export_presets.cfg; then
+  echo "export_presets.cfg does not have the package ID fyi.santtu.catgame"
   exit 1
 fi
 name="${TAG#v}"

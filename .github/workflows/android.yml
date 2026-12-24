@@ -65,16 +65,17 @@ jobs:
           keytool -genkeypair -keystore "$ANDROID_KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" \
             -keyalg RSA -keysize 2048 -validity 30 -dname "CN=throwaway" \
             -storepass:env ANDROID_KEY_PASSWORD -keypass:env ANDROID_KEY_PASSWORD
-          GODOT="$PWD/Godot_v4.7-stable_linux.x86_64" TAG=v0.1 ALLOW_PLACEHOLDER_ID=1 bash tools/android_export.sh
+          GODOT="$PWD/Godot_v4.7-stable_linux.x86_64" TAG=v0.1 bash tools/android_export.sh
           # the preset is put back as it was
           git diff --exit-code export_presets.cfg
 
       # what ships, rather than what the preset says
-      - name: The APK's SDK levels and permissions
+      - name: The APK's ID, SDK levels and permissions
         run: |
           set -euo pipefail
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging build/android/EatPreyNap.apk > "$RUNNER_TEMP/badging.txt"
           grep -E "^(package|minSdk|sdkVersion|targetSdk|uses-permission)" "$RUNNER_TEMP/badging.txt"
+          grep -q "^package: name='fyi.santtu.catgame'" "$RUNNER_TEMP/badging.txt"
           grep -qE "^(minSdkVersion|sdkVersion):'24'" "$RUNNER_TEMP/badging.txt"
           grep -q "^targetSdkVersion:'36'" "$RUNNER_TEMP/badging.txt"
           if grep -q "android.permission.INTERNET" "$RUNNER_TEMP/badging.txt"; then
