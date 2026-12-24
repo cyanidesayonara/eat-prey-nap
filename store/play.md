@@ -19,7 +19,7 @@ Your cat is the player.
 Put the tablet flat on the floor. A mouse shows its ears at the edge of a
 mound, sniffs for crumbs, freezes and bolts. A bug runs, stops, and plays dead
 when a paw just misses it. A fish comes up as a faint shadow by a lily pad and
-swims in long curves.
+swims in long curves. Or choose the mix, and never know which comes next.
 
 They hide for a while, because waiting is half of a hunt. They notice paws.
 They can be caught: about one good try in three to start with, and after that

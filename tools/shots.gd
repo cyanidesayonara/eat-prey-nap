@@ -19,6 +19,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://shots"))
+	# or Godot would import them, and pack them into the game
+	FileAccess.open("res://shots/.gdignore", FileAccess.WRITE).close()
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--prey="):

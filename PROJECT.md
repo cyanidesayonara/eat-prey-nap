@@ -96,7 +96,9 @@ Not in v1: laser dot, camera, ads, accounts, purchases, iOS.
   and none leaves the app. Passed on Santtu's word, 2026-12-24: some cats
   approve, build the full game. No numbers were written down.
 - **M2 Full session.** Prey, eat, nap.
-- **M3 Bug and fish.** Built; no cat has seen them yet.
+- **M3 Bug and fish.** Built; no cat has seen them yet. With them a **mix**:
+  mostly another prey each time one comes out, on one floor that never changes.
+  The swap happens under a mound. The report counts the good tries for each.
 - **M4 Hardening.** Done without a device: broken settings files, a tablet that
   sleeps in the middle of a hunt, windows from 200 px to 3000 px at any density,
   ten hours of play with no growth in memory. Left for the tablet: pinning

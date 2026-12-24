@@ -9,10 +9,12 @@ const AREA := Rect2(0, 0, 270, 170)
 
 var kind: GDScript           # the brain under test
 var names: Array[String]
+var common := false         # on the mix's floor instead of its own
 
 
 func make(s: int, length := 40.0) -> Prey:
 	var b: Prey = kind.new()
+	b.common = common
 	b.setup(AREA, length, s)
 	return b
 
@@ -93,6 +95,7 @@ func stays_in(still: Array) -> void:
 		check(jump < 14.0, "%d mm: never jumps (%.1f mm in a frame)" % [int(size), jump])
 	# a phone: the prey shrinks, and every state still ends
 	var phone: Prey = kind.new()
+	phone.common = common
 	phone.setup(Rect2(0, 0, 140, 65), 55.0, 3)
 	check(phone.length <= 65.0 * 0.3 + 0.01, "shrinks to fit a small screen")
 	var homes := 0

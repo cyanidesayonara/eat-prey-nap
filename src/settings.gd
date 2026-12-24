@@ -4,7 +4,8 @@ extends RefCounted
 
 const PALETTES := 3          # Palette.ALL
 const DPI: Array[float] = [60.0, 900.0]      # as far as the ruler goes
-const PREY: Array[String] = ["mouse", "bug", "fish"]
+const PREY: Array[String] = ["mouse", "bug", "fish", "mix"]
+const MIX := 3               # any of the ones before it
 const SIZES_MM: Array[float] = [28.0, 40.0, 55.0]   # body without tail
 const HUNTS_MIN: Array[float] = [3.0, 5.0, 10.0, 0.0]   # 0: until the human ends it
 

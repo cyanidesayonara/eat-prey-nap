@@ -36,7 +36,8 @@ features: it holds the principle, the scope and the milestones.
 main.gd, main.tscn      start screen <-> play; input, pause, Back, options
 src/sim/                prey_brain.gd (cover, paws, pins, boldness: any prey);
                         mouse_brain.gd, bug_brain.gd, fish_brain.gd (their
-                        chases); difficulty.gd; session.gd (prey, eat, nap).
+                        chases); mix.gd (who is next); difficulty.gd; session.gd
+                        (prey, eat, nap).
                         Pure: no nodes
 src/input/paws.gd       touches -> paws, resting pads, the corner exit
 src/view/               prey_view.gd and one view per prey; palettes, mounds

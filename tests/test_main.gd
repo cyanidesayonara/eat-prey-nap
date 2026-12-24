@@ -152,6 +152,7 @@ func _run() -> void:
 
 	_whole_session()
 	_other_prey()
+	_mix()
 
 	# safe area
 	Screen.test_insets = Vector4(60, 30, 40, 20)
@@ -230,6 +231,57 @@ func _other_prey() -> void:
 	_tap_button("prey0")
 	_tap_button("play")
 	check(m.prey == m.views[0] and m.views[0].visible, "and back to the mouse")
+
+
+# another prey each time, on a floor that stays as it is
+func _mix() -> void:
+	m.to_start()
+	_tap_button("prey3")
+	_tap_button("play")
+	check(m.mix != null, "a mix plays")
+	var seen := {}
+	var swaps := 0
+	var moved := 0
+	var shown := 0
+	var crumbs_gone := 0
+	var lost := 0
+	var unseen := 0
+	var mounds: Array = m.brain.mounds.duplicate()
+	var tried := 0
+	for i in range(60 * 60 * 12):
+		var before: RefCounted = m.brain
+		var crumbs: int = m.brain.crumbs.size()
+		m._process(1.0 / 60.0)
+		seen[m.kind] = true
+		moved += 0 if m.brain.mounds == mounds else 1
+		lost += 0 if m.brain.difficulty.good_tries == tried else 1
+		if m.brain != before:
+			swaps += 1
+			shown += 0 if before.is_home() and m.brain.state == Brain.HIDDEN else 1
+			crumbs_gone += 0 if m.brain.crumbs.size() >= crumbs else 1
+			unseen += 0 if m.prey == m.views[m.kind] and m.prey.visible and m.prey.brain == m.brain else 1
+		elif m.brain.is_out() and i % 200 == 0:
+			_touch(0, m.brain.pos * m.ppm, true)
+			_touch(0, Vector2.ZERO, false)
+			tried = m.brain.difficulty.good_tries
+	check(seen.size() == 3 and swaps > 15, "all three come out (%d swaps in 12 minutes)" % swaps)
+	check(moved == 0 and crumbs_gone == 0 and m.mounds.kind == "mouse", "the mounds and the crumbs stay as they were")
+	check(shown == 0, "a swap is never seen")
+	check(unseen == 0, "and the right one is drawn")
+	check(lost == 0 and tried > 5, "the cat's record goes on from one to the next (%d good tries)" % tried)
+	m.to_start()
+	check(m.tries[0] + m.tries[1] + m.tries[2] == tried and "the mix" in m.start.report, "the report counts them apart: " + m.start.report)
+	_tap_button("play")
+	m.session.hunt = 1.0
+	for i in range(60 * 200):
+		m._process(1.0 / 60.0)
+		if m.session.phase == Session.EAT:
+			break
+	check(m.session.phase == Session.EAT and m.brain.is_home(), "a mix ends with the treat too")
+	m.to_start()
+	_tap_button("prey0")
+	_tap_button("play")
+	check(m.mix == null and m.kind == 0, "and the mouse alone again")
 
 
 func _run_until_sniff() -> void:
