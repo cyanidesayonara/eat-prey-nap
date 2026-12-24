@@ -34,7 +34,10 @@ The model is a favourite video of one cat's:
 ## A session (M2)
 
 Prey (hunt, ending in an easy catch) > eat (tell the human to give a treat) >
-nap (the screen dims). Plus a watch mode that needs no touch (in M0 already).
+nap (the screen dims). Built in `src/sim/session.gd`: the hunt is 3, 5 or 10
+minutes or has no end, the last mouse is slow and caught at the first good try,
+and after the dark the tablet may sleep. Its times are guesses until a cat has
+played. Plus a watch mode that needs no touch (in M0 already).
 
 ## What a cat sees
 
@@ -69,8 +72,8 @@ Highest refresh rate available (90/120/144 Hz), and good at 60.
 
 ## Scope of v1
 
-Mouse, bug, fish. Android first, tablets above all (likely a Lenovo Idea Tab Pro, not
-bought yet), landscape, minSdk 24, targetSdk 36, no internet permission.
+Mouse, bug, fish. Android first, tablets above all (tested on Santtu's
+Honor Magic Pad 4), landscape, minSdk 24, targetSdk 36, no internet permission.
 
 Not in v1: laser dot, camera, ads, accounts, purchases, iOS.
 
@@ -78,7 +81,8 @@ Not in v1: laser dot, camera, ads, accounts, purchases, iOS.
 
 - **M0 One mouse.** Playable with a mouse on a PC, with headless tests.
 - **M1 Cat test.** Go only if 3 of 5 cats stalk or paw for 60 s on two days
-  and none leaves the app.
+  and none leaves the app. Passed on Santtu's word, 2026-12-24: some cats
+  approve, build the full game. No numbers were written down.
 - **M2 Full session.** Prey, eat, nap.
 - **M3 Bug and fish.**
 - **M4 Hardening.**

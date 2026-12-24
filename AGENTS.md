@@ -34,9 +34,9 @@ features: it holds the principle, the scope and the milestones.
 
 ```
 main.gd, main.tscn      start screen <-> play; input, pause, Back, options
-src/sim/                mouse_brain.gd (the chase), difficulty.gd. Pure: no nodes
+src/sim/                mouse_brain.gd (the chase), difficulty.gd, session.gd (prey, eat, nap). Pure: no nodes
 src/input/paws.gd       touches -> paws, resting pads, the corner exit
-src/view/               palettes, mouse, mounds, floor and border, start screen
+src/view/               palettes, mouse, mounds, floor and border, start screen, treat and nap
 src/audio/sfx.gd        synthesized sounds (autoload Sfx)
 src/screen.gd           pixels <-> mm, safe area
 src/settings.gd         the human's choices, user://settings.cfg

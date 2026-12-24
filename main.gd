@@ -8,8 +8,10 @@ extends Node2D
 # start screen, as two held corners do.
 #
 # Options after a "--": --play --watch --palette=N --size=N --dpi=N --seed=N
+# --minutes=N (the hunt, 0 for no end)
 
 const Brain := preload("res://src/sim/mouse_brain.gd")
+const Session := preload("res://src/sim/session.gd")
 const Paws := preload("res://src/input/paws.gd")
 const Guard := preload("res://src/guard.gd")
 const Screen := preload("res://src/screen.gd")
@@ -18,6 +20,7 @@ const Palette := preload("res://src/view/palette.gd")
 const MouseView := preload("res://src/view/mouse_view.gd")
 const FieldView := preload("res://src/view/field_view.gd")
 const MoundView := preload("res://src/view/mound_view.gd")
+const RestView := preload("res://src/view/rest_view.gd")
 const StartView := preload("res://src/view/start_view.gd")
 
 const MOUSE_LEFT := 1000     # touch indexes for the PC's mouse buttons
@@ -26,11 +29,13 @@ const DPI_STEP := 2.0
 
 var settings := Settings.new()
 var brain := Brain.new()
+var session := Session.new()
 var paws := Paws.new()
 var world := Node2D.new()
 var field := FieldView.new()
 var prey := MouseView.new()
 var mounds := MoundView.new()
+var rest := RestView.new()
 var start := StartView.new()
 
 var playing := false
@@ -38,6 +43,7 @@ var paused := false
 var ppm := 4.0
 var play_t := 0.0
 var seed_value := -1
+var minutes := -1.0            # --minutes: instead of the setting
 var windowed := false          # --windowed: no fullscreen while developing
 var _esc := false
 var _esc_t := 0.0
@@ -50,7 +56,7 @@ func _ready() -> void:
 	# a press acts on its own event, not bundled with the frame's others
 	Input.use_accumulated_input = false
 	add_child(world)
-	for n: Node2D in [field, prey, mounds]:
+	for n: Node2D in [field, prey, mounds, rest]:
 		world.add_child(n)
 	add_child(start)
 	start.settings = settings
@@ -70,6 +76,8 @@ func _ready() -> void:
 			settings.size = clampi(int(a.get_slice("=", 1)), 0, Settings.SIZES_MM.size() - 1)
 		elif a.begins_with("--dpi="):
 			settings.dpi = float(a.get_slice("=", 1))
+		elif a.begins_with("--minutes="):
+			minutes = maxf(0.0, float(a.get_slice("=", 1)))
 		elif a == "--windowed":
 			windowed = true
 		elif a.begins_with("--seed="):
@@ -117,20 +125,24 @@ func relayout() -> void:
 	prey.color = pal["prey"]
 	prey.field = pal["field"]
 	prey.reset_tail()
+	rest.pal = pal
+	rest.ppm = ppm
+	rest.bounds = Rect2(Vector2.ZERO, win)
 	field.queue_redraw()
 	mounds.queue_redraw()
+	rest.queue_redraw()
 	start.ppm = ppm
 	start.area = safe
 	start.layout()
 
 
 func to_start() -> void:
-	if playing:
-		start.report = "Last time: %d:%02d, %d paws, %d good tries, %d catches, paws busy %d s." % [
-			int(play_t / 60.0), int(play_t) % 60, paws.swats,
-			brain.difficulty.good_tries, brain.difficulty.catches, int(paws.active_t)]
+	# once the hunt is over the numbers are in: paws on a dark screen are not play
+	if playing and session.hunting():
+		_report()
 	if playing and not windowed:
 		Guard.leave()
+	_keep_on(true)
 	playing = false
 	_esc = false
 	paws.clear()
@@ -139,10 +151,20 @@ func to_start() -> void:
 	start.layout()
 
 
+func _report() -> void:
+	start.report = "Last time: %d:%02d, %d paws, %d good tries, %d catches, paws busy %d s." % [
+		int(session.hunted / 60.0), int(session.hunted) % 60, paws.swats,
+		brain.difficulty.good_tries, brain.difficulty.catches, int(paws.active_t)]
+
+
 func to_play(watch: bool) -> void:
 	var b := Brain.new()
 	b.watch = watch
 	_use(b)
+	session = Session.new()
+	session.hunt = (minutes if minutes >= 0.0 else Settings.HUNTS_MIN[settings.hunt]) * 60.0
+	rest.session = session
+	rest.way_out = "To wake it, hold two opposite corners for 2 seconds%s" % ("" if OS.has_feature("mobile") else ", or hold Esc")
 	paws = Paws.new()
 	play_t = 0.0
 	playing = true
@@ -177,6 +199,8 @@ func choose(id: String) -> void:
 				settings.palette = int(id.trim_prefix("palette"))
 			elif id.begins_with("size"):
 				settings.size = int(id.trim_prefix("size"))
+			elif id.begins_with("hunt"):
+				settings.hunt = int(id.trim_prefix("hunt"))
 	relayout()
 	settings.save_file()
 
@@ -218,6 +242,8 @@ func paw_down(index: int, px: Vector2) -> void:
 		return
 	var p := px / ppm
 	paws.press(index, p)
+	if not session.hunting():
+		return               # it is asleep; only the corners still work
 	brain.press(p)
 	_play_events()
 
@@ -226,7 +252,10 @@ func paw_drag(index: int, px: Vector2, relative: Vector2, velocity: Vector2) -> 
 	if not playing or paused:
 		return
 	var p := px / ppm
-	match paws.drag(index, p, velocity / ppm):
+	var what := paws.drag(index, p, velocity / ppm)
+	if not session.hunting():
+		return
+	match what:
 		"swipe":
 			if brain.swipe(p - relative / ppm, p) in ["pin", "slip"]:
 				(paws.touches[index] as Paws.Touch).swiped = true
@@ -251,12 +280,37 @@ func _process(delta: float) -> void:
 	if paws.exit_wanted() or (_esc and _esc_t >= Paws.EXIT_HOLD):
 		to_start()
 		return
+	if session.step(delta, brain.difficulty.catches, brain.is_home()):
+		_enter_phase()
+	brain.done = session.over()
+	if not session.hunting():
+		if session.phase == Session.NAP:
+			rest.queue_redraw()
+		return
 	brain.step(delta)
 	prey.step(delta)
 	_play_events()
 	if brain.crumbs.size() != _crumb_count:
 		_crumb_count = brain.crumbs.size()
 		field.queue_redraw()
+
+
+func _enter_phase() -> void:
+	match session.phase:
+		Session.LAST:
+			brain.tired = true
+		Session.EAT:
+			_report()
+			Sfx.play("treat", -8.0)
+		Session.DARK:
+			_keep_on(false)      # now the tablet may sleep
+	prey.queue_redraw()
+	rest.queue_redraw()
+
+
+func _keep_on(on: bool) -> void:
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.screen_set_keep_on(on)
 
 
 func _play_events() -> void:

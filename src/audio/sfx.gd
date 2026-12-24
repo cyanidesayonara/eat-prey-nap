@@ -32,6 +32,8 @@ func build() -> void:
 	lib["pin"] = wav(_squeak(0.10, 4200.0, 6200.0))
 	lib["free"] = wav(_squeak(0.14, 5200.0, 7400.0))
 	lib["slip"] = wav(_squeak(0.07, 5600.0, 6800.0))
+	# for the human, across the room: low, where the prey is high
+	lib["treat"] = wav(_chime([523.25, 659.25, 783.99], 0.16, 0.9))
 	lib["caught"] = wav(_squeak(0.22, 5200.0, 3000.0))
 
 
@@ -70,6 +72,18 @@ func _squeak(sec: float, from_hz: float, to_hz: float) -> PackedFloat32Array:
 		var f := float(i) / out.size()
 		phase += TAU * lerpf(from_hz, to_hz, f) / RATE
 		out[i] = sin(phase) * sin(PI * f) * 0.6
+	return out
+
+
+# soft notes one after another, each ringing on under the next
+func _chime(notes: Array[float], gap: float, ring: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int((gap * (notes.size() - 1) + ring) * RATE))
+	for n in range(notes.size()):
+		var at := int(gap * n * RATE)
+		for i in range(int(ring * RATE)):
+			var s := float(i) / RATE
+			out[at + i] += sin(TAU * notes[n] * s) * minf(s / 0.02, 1.0) * exp(-s * 5.0) * (1.0 - s / ring) * 0.3
 	return out
 
 
