@@ -10,27 +10,19 @@ extends "res://src/sim/prey_brain.gd"
 # A paw can send it to PINNED, and from there it wriggles free or is CAUGHT.
 # Stillness and bursts, of irregular length: it never glides steadily.
 
-enum { TELL = OWN, PEEK, SNIFF, CREEP, FREEZE, DART, HIDE }
+enum { PEEK = OWN, SNIFF, CREEP, FREEZE, DART, HIDE }
 const NAMES: Array[String] = ["hidden", "pinned", "caught", "tell", "peek", "sniff",
 	"creep", "freeze", "dart", "hide"]
 
 # mm and seconds
-const MOUND_R := 0.58            # of a body length; hides the body
 const RUMP := 0.36               # of a body length, behind the middle
 const TAIL_LEN := 0.9
 const CREEP_SPEED := [22.0, 55.0]
 const DART_SPEED := 420.0
 const DART_RAMP := 0.10          # time to reach full dart speed
 const DART_MAX := 3.0
-const MAX_CRUMBS := 5
 const MAX_LEGS := 5              # sniff/creep rounds before it must run home
 
-var mounds: Array[Vector2] = []
-var mound_r := 30.0
-var crumbs: Array[Vector2] = []
-
-var mound := 0                   # the one it is under, or came from
-var out_dir := Vector2.RIGHT     # which way it looks out of the mound
 var tell_tail := false           # this tell is a tail, not ears
 var tail_out := 1.0              # 0 reeled in under the mound, 1 full
 
@@ -39,28 +31,12 @@ var _to_mound := false
 var _burst := 0.0                # creep: time left moving (+) or still (-)
 var _burst_speed := 0.0
 var _wobble := 0.0
-var _home := -1                  # the mound it must use next (after a rummage)
 var _legs := 0
 var _from := 0                   # the mound it came out of
 
 
-func _lay_out() -> void:
-	mound_r = length * MOUND_R
-	mounds.clear()
-	var inner := area.grow(-mound_r * 0.45)
-	for f: Vector2 in [Vector2(0.0, 0.66), Vector2(1.0, 0.36), Vector2(0.56, 1.0), Vector2(0.34, 0.0)]:
-		mounds.append(inner.position + inner.size * f)
-	pos = mounds[mound]
-	crumbs.clear()
-	_scatter()
-
-
 func is_out() -> bool:
 	return state in [PEEK, SNIFF, CREEP, FREEZE, DART, HIDE]
-
-
-func _covered() -> bool:
-	return state in [HIDDEN, TELL]
 
 
 func _fleeing() -> bool:
@@ -74,10 +50,6 @@ func spine() -> PackedVector2Array:
 
 # --- paws -------------------------------------------------------------------
 
-func _press_cover(p: Vector2) -> String:
-	return _rummage() if p.distance_to(mounds[mound]) < mound_r + HIT_PAD else "far"
-
-
 func _notice() -> void:
 	if state in [SNIFF, CREEP]:
 		_enter_freeze()
@@ -88,17 +60,6 @@ func _bolt() -> void:
 		_enter_hide()
 	elif state in [SNIFF, CREEP, FREEZE]:
 		_flee()
-
-
-# pawing at the mound it is under: it slips out of another one, soon
-func _rummage() -> String:
-	_home = _other_mound(mound)
-	mound = _home
-	pos = mounds[mound]
-	tail_out = 0.0
-	events.append("rustle")
-	_go(HIDDEN, rng.randf_range(0.5, 1.3))
-	return "rummage"
 
 
 # --- time -------------------------------------------------------------------
@@ -132,22 +93,13 @@ func _step_own(dt: float) -> void:
 
 
 func _enter_hidden() -> void:
-	mound = rng.randi() % mounds.size() if rng.randf() < 0.6 else mound
-	pos = mounds[mound]
+	super()
 	tail_out = 0.0
-	_react = -1.0
-	_scatter()
-	_go(HIDDEN, _irregular(lerpf(2.2, 1.0, boldness), 0.5, 6.0))
 
 
 func _enter_tell() -> void:
-	if _home >= 0:
-		mound = _home
-		_home = -1
-	pos = mounds[mound]
+	_look_out()
 	_from = mound
-	out_dir = (area.get_center() - pos).normalized().rotated(rng.randf_range(-0.6, 0.6))
-	heading = out_dir.angle()
 	tell_tail = rng.randf() < 0.35
 	_legs = 0
 	events.append("rustle")
@@ -175,10 +127,7 @@ func _enter_sniff() -> void:
 
 
 func _after_sniff() -> void:
-	for i in range(crumbs.size()):
-		if crumbs[i].distance_to(pos) < length * 0.7:
-			crumbs.remove_at(i)
-			break
+	_eat()
 	_legs += 1
 	# the first sniff is at the mound's lip, so it comes out from there
 	if _legs > 1 and rng.randf() < 0.45:
@@ -244,16 +193,8 @@ func _after_freeze() -> void:
 
 
 func _flee() -> void:
-	# the mound that takes it furthest from the paw for the least running
-	var best := 0
-	var best_score := INF
-	for i in range(mounds.size()):
-		var towards := (mounds[i] - pos).normalized().dot((_threat - pos).normalized())
-		var score := pos.distance_to(mounds[i]) * (1.0 + 0.9 * towards) * rng.randf_range(0.8, 1.2)
-		if score < best_score:
-			best_score = score
-			best = i
-	_dart_to(mounds[best], true, best)
+	var m := _refuge()
+	_dart_to(mounds[m], true, m)
 
 
 func _dart_to(p: Vector2, to_mound: bool, m := -1) -> void:
@@ -318,26 +259,3 @@ func _spot() -> Vector2:
 	var reach := lerpf(0.35, 0.8, boldness)
 	var p := mounds[mound].lerp(area.get_center(), rng.randf_range(0.5, 1.0) * reach + 0.2)
 	return _open(p + Vector2.from_angle(rng.randf() * TAU) * length * rng.randf_range(0.2, 1.4))
-
-
-# kept on the open floor: off the edges and out from under the mounds
-func _open(p: Vector2) -> Vector2:
-	var inner := area.grow(-length * 0.6)
-	p = p.clamp(inner.position, inner.end)
-	for m in mounds:
-		var need := mound_r + length * 0.5
-		if p.distance_to(m) < need:
-			var away := (p - m).normalized() if p.distance_to(m) > 0.1 else (area.get_center() - m).normalized()
-			p = (m + away * need).clamp(inner.position, inner.end)
-	return p
-
-
-func _other_mound(m: int) -> int:
-	return (m + 1 + rng.randi() % (mounds.size() - 1)) % mounds.size()
-
-
-func _scatter() -> void:
-	if crumbs.size() >= 2:
-		return
-	while crumbs.size() < MAX_CRUMBS:
-		crumbs.append(_open(area.position + area.size * Vector2(rng.randf(), rng.randf())))

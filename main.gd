@@ -8,16 +8,22 @@ extends Node2D
 # start screen, as two held corners do.
 #
 # Options after a "--": --play --watch --palette=N --size=N --dpi=N --seed=N
-# --minutes=N (the hunt, 0 for no end)
+# --minutes=N (the hunt, 0 for no end) --prey=mouse|bug|fish
 
-const Brain := preload("res://src/sim/mouse_brain.gd")
+const Prey := preload("res://src/sim/prey_brain.gd")
+const MouseBrain := preload("res://src/sim/mouse_brain.gd")
+const BugBrain := preload("res://src/sim/bug_brain.gd")
+const FishBrain := preload("res://src/sim/fish_brain.gd")
 const Session := preload("res://src/sim/session.gd")
 const Paws := preload("res://src/input/paws.gd")
 const Guard := preload("res://src/guard.gd")
 const Screen := preload("res://src/screen.gd")
 const Settings := preload("res://src/settings.gd")
 const Palette := preload("res://src/view/palette.gd")
+const PreyView := preload("res://src/view/prey_view.gd")
 const MouseView := preload("res://src/view/mouse_view.gd")
+const BugView := preload("res://src/view/bug_view.gd")
+const FishView := preload("res://src/view/fish_view.gd")
 const FieldView := preload("res://src/view/field_view.gd")
 const MoundView := preload("res://src/view/mound_view.gd")
 const RestView := preload("res://src/view/rest_view.gd")
@@ -26,14 +32,17 @@ const StartView := preload("res://src/view/start_view.gd")
 const MOUSE_LEFT := 1000     # touch indexes for the PC's mouse buttons
 const MOUSE_RIGHT := 1001
 const DPI_STEP := 2.0
+# in the order of Settings.PREY
+const BRAINS: Array[GDScript] = [MouseBrain, BugBrain, FishBrain]
 
 var settings := Settings.new()
-var brain := Brain.new()
+var brain: Prey
 var session := Session.new()
 var paws := Paws.new()
 var world := Node2D.new()
 var field := FieldView.new()
-var prey := MouseView.new()
+var views: Array[PreyView] = [MouseView.new(), BugView.new(), FishView.new()]
+var prey := views[0]         # the one in play
 var mounds := MoundView.new()
 var rest := RestView.new()
 var start := StartView.new()
@@ -56,8 +65,11 @@ func _ready() -> void:
 	# a press acts on its own event, not bundled with the frame's others
 	Input.use_accumulated_input = false
 	add_child(world)
-	for n: Node2D in [field, prey, mounds, rest]:
-		world.add_child(n)
+	world.add_child(field)
+	for v in views:
+		world.add_child(v)
+	world.add_child(mounds)
+	world.add_child(rest)
 	add_child(start)
 	start.settings = settings
 	start.can_pin = Guard.can_pin()
@@ -72,6 +84,8 @@ func _ready() -> void:
 			go = a.substr(2)
 		elif a.begins_with("--palette="):
 			settings.palette = clampi(int(a.get_slice("=", 1)), 0, Palette.ALL.size() - 1)
+		elif a.begins_with("--prey="):
+			settings.prey = maxi(0, Settings.PREY.find(a.get_slice("=", 1)))
 		elif a.begins_with("--size="):
 			settings.size = clampi(int(a.get_slice("=", 1)), 0, Settings.SIZES_MM.size() - 1)
 		elif a.begins_with("--dpi="):
@@ -82,7 +96,7 @@ func _ready() -> void:
 			windowed = true
 		elif a.begins_with("--seed="):
 			seed_value = int(a.get_slice("=", 1))
-	_use(brain)
+	_use_prey()
 	get_tree().root.size_changed.connect(relayout)
 	relayout()
 	to_start()
@@ -90,12 +104,17 @@ func _ready() -> void:
 		choose(go)
 
 
-func _use(b: Brain) -> void:
-	brain = b
+# a new one of the chosen kind
+func _use_prey() -> void:
+	brain = BRAINS[settings.prey].new()
 	brain.setup(Rect2(0, 0, 270, 170), Settings.SIZES_MM[settings.size], seed_value)
-	field.brain = b
-	prey.brain = b
-	mounds.brain = b
+	prey = views[settings.prey]
+	for v in views:
+		v.visible = v == prey
+	field.brain = brain
+	prey.brain = brain
+	mounds.brain = brain
+	mounds.kind = Settings.PREY[settings.prey]
 
 
 # --- layout -----------------------------------------------------------------
@@ -124,7 +143,7 @@ func relayout() -> void:
 	mounds.pal = pal
 	prey.color = pal["prey"]
 	prey.field = pal["field"]
-	prey.reset_tail()
+	prey.reset()
 	rest.pal = pal
 	rest.ppm = ppm
 	rest.bounds = Rect2(Vector2.ZERO, win)
@@ -158,9 +177,8 @@ func _report() -> void:
 
 
 func to_play(watch: bool) -> void:
-	var b := Brain.new()
-	b.watch = watch
-	_use(b)
+	_use_prey()
+	brain.watch = watch
 	session = Session.new()
 	session.hunt = (minutes if minutes >= 0.0 else Settings.HUNTS_MIN[settings.hunt]) * 60.0
 	rest.session = session
@@ -195,7 +213,9 @@ func choose(id: String) -> void:
 			var now := ppm * Screen.MM_PER_INCH
 			settings.dpi = clampf(now + (DPI_STEP if id == "dpi+" else -DPI_STEP), 60.0, 900.0)
 		_:
-			if id.begins_with("palette"):
+			if id.begins_with("prey"):
+				settings.prey = int(id.trim_prefix("prey"))
+			elif id.begins_with("palette"):
 				settings.palette = int(id.trim_prefix("palette"))
 			elif id.begins_with("size"):
 				settings.size = int(id.trim_prefix("size"))
@@ -316,7 +336,7 @@ func _keep_on(on: bool) -> void:
 
 func _play_events() -> void:
 	for e in brain.events:
-		Sfx.play(e)
+		Sfx.prey(Settings.PREY[settings.prey], e)
 	brain.events.clear()
 
 

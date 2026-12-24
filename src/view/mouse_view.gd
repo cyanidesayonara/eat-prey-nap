@@ -1,33 +1,24 @@
-extends Node2D
+extends "res://src/view/prey_view.gd"
 
 # Draws the mouse the brain describes: one bold silhouette with big ears and
-# a long tail. Works in millimetres and scales as it draws: a scaled node
-# would blow up the one-pixel antialias feather into a blur.
+# a long tail.
 
 const Brain := preload("res://src/sim/mouse_brain.gd")
 
 const TAIL_N := 12
 
-var brain: Brain
-var ppm := 4.0
-var color := Color.BLACK
-var field := Color.WHITE
 var tail := PackedVector2Array()
 
-var _clock := 0.0
-var _roll := 0.0             # 0 on its feet, 1 caught
 var _gait := 0.0
 
 
 func step(dt: float) -> void:
-	_clock += dt
+	super(dt)
 	_gait += brain.speed * dt / maxf(brain.length, 1.0) * 9.0
-	_roll = move_toward(_roll, 1.0 if brain.state == Brain.CAUGHT else 0.0, dt * 5.0)
 	_step_tail(dt)
-	queue_redraw()
 
 
-func reset_tail() -> void:
+func reset() -> void:
 	tail.clear()
 
 
@@ -86,17 +77,17 @@ func _draw() -> void:
 	# body, pear shaped: wide behind, narrow to the nose
 	_blob([Vector2(-0.40, 0.0), Vector2(-0.34, 0.15), Vector2(-0.12, 0.235), Vector2(0.12, 0.19),
 		Vector2(0.32, 0.12), Vector2(0.50, 0.0), Vector2(0.32, -0.12), Vector2(0.12, -0.19),
-		Vector2(-0.12, -0.235), Vector2(-0.34, -0.15)], l)
+		Vector2(-0.12, -0.235), Vector2(-0.34, -0.15)], l, color)
 	var ear := l * 0.155
 	var flick := maxf(0.0, sin(_clock * 3.1)) * sin(_clock * 23.0) * 0.015
 	for s: float in [-1.0, 1.0]:
 		var c := Vector2(0.17 + flick * s, 0.19 * s) * l
 		_dot(c, ear, color)
 		# a paler middle makes the ear read as an ear
-		_dot(c + Vector2(0.02, 0.025 * s) * l, ear * 0.42, color.lerp(field, 0.55))
+		_dot(c + Vector2(0.02, 0.025 * s) * l, ear * 0.42, _pale(0.55))
 	if _roll > 0.0:
 		# caught: a paler belly up
-		_dot(Vector2(-0.08, 0.0) * l, l * 0.12 * _roll, color.lerp(field, 0.4))
+		_dot(Vector2(-0.08, 0.0) * l, l * 0.12 * _roll, _pale(0.4))
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -132,24 +123,3 @@ func _draw_tail(pts: PackedVector2Array, width: float) -> void:
 		var w := lerpf(width, width * 0.4, float(i) / float(pts.size() - 1)) * ppm
 		draw_line(pts[i] * ppm, pts[i + 1] * ppm, color, w, true)
 		_dot(pts[i + 1] * ppm, w * 0.5, color)
-
-
-func _dot(c: Vector2, r: float, col: Color) -> void:
-	draw_circle(c, r, col, true, -1.0, true)
-
-
-# a soft closed shape through control points (Chaikin corner cutting)
-func _blob(ctrl: Array, k: float) -> void:
-	var p := PackedVector2Array()
-	for v: Vector2 in ctrl:
-		p.append(v * k * 1.06)
-	for _r in range(3):
-		var q := PackedVector2Array()
-		for i in range(p.size()):
-			var b := p[(i + 1) % p.size()]
-			q.append(p[i].lerp(b, 0.25))
-			q.append(p[i].lerp(b, 0.75))
-		p = q
-	draw_colored_polygon(p, color)
-	p.append(p[0])
-	draw_polyline(p, color, k * 0.02, true)

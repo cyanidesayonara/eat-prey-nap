@@ -32,6 +32,21 @@ func build() -> void:
 	lib["pin"] = wav(_squeak(0.10, 4200.0, 6200.0))
 	lib["free"] = wav(_squeak(0.14, 5200.0, 7400.0))
 	lib["slip"] = wav(_squeak(0.07, 5600.0, 6800.0))
+	# the bug: a dry patter, a buzz in the air, a clicking when it is held
+	lib["bug_run"] = wav(_rustle(0.07, 3), 0.35)
+	lib["bug_buzz"] = wav(_buzz(0.34, 170.0, 215.0))
+	lib["bug_pin"] = wav(_clicks(0.16, 6))
+	lib["bug_free"] = wav(_clicks(0.10, 5))
+	lib["bug_slip"] = wav(_clicks(0.06, 3))
+	lib["bug_caught"] = wav(_clicks(0.40, 5))
+	# the fish: drops and splashes
+	lib["fish_rustle"] = wav(_drop(0.16, 900.0, 1700.0), 0.7)
+	lib["fish_dart"] = wav(_splash(0.30, 0.30))
+	lib["fish_hide"] = wav(_drop(0.14, 1300.0, 700.0), 0.5)
+	lib["fish_pin"] = wav(_splash(0.24, 0.55))
+	lib["fish_free"] = wav(_splash(0.34, 0.45))
+	lib["fish_slip"] = wav(_splash(0.20, 0.45))
+	lib["fish_caught"] = wav(_drop(0.26, 1500.0, 600.0))
 	# for the human, across the room: low, where the prey is high
 	lib["treat"] = wav(_chime([523.25, 659.25, 783.99], 0.16, 0.9))
 	lib["caught"] = wav(_squeak(0.22, 5200.0, 3000.0))
@@ -46,6 +61,12 @@ func play(sound: String, vol_db := -14.0) -> void:
 	p.volume_db = vol_db
 	p.pitch_scale = rng.randf_range(0.92, 1.08)
 	p.play()
+
+
+# what happened to a prey, in its own voice if it has one for it
+func prey(kind: String, event: String) -> void:
+	var own := kind + "_" + event
+	play(own if lib.has(own) else event)
 
 
 # dry little scratches: bursts of brightened noise with soft edges
@@ -72,6 +93,58 @@ func _squeak(sec: float, from_hz: float, to_hz: float) -> PackedFloat32Array:
 		var f := float(i) / out.size()
 		phase += TAU * lerpf(from_hz, to_hz, f) / RATE
 		out[i] = sin(phase) * sin(PI * f) * 0.6
+	return out
+
+
+# wings: a low rough hum that swells and fades
+func _buzz(sec: float, from_hz: float, to_hz: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(sec * RATE))
+	var phase := 0.0
+	for i in range(out.size()):
+		var f := float(i) / out.size()
+		phase += TAU * lerpf(from_hz, to_hz, f) / RATE
+		var s := 0.0
+		for h in range(1, 9):
+			s += sin(phase * h) / h
+		out[i] = s * sin(PI * f) * 0.3
+	return out
+
+
+# hard little ticks, not quite evenly apart
+func _clicks(sec: float, count: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(sec * RATE) + 400)
+	for c in range(count):
+		var at := int((c + rng.randf_range(0.0, 0.5)) / count * sec * RATE)
+		for i in range(400):
+			var s := float(i) / RATE
+			if at + i < out.size():
+				out[at + i] += sin(TAU * 5200.0 * s) * exp(-s * 900.0) * minf(s * 9000.0, 1.0) * 0.6
+	return out
+
+
+# a drop: one round note that slides and rings out
+func _drop(sec: float, from_hz: float, to_hz: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(sec * RATE))
+	var phase := 0.0
+	for i in range(out.size()):
+		var f := float(i) / out.size()
+		phase += TAU * lerpf(from_hz, to_hz, sqrt(f)) / RATE
+		out[i] = sin(phase) * minf(f * 25.0, 1.0) * exp(-f * 4.0) * (1.0 - f) * 0.7
+	return out
+
+
+# water: noise that starts bright and gets duller as it dies
+func _splash(sec: float, gain: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(int(sec * RATE))
+	var low := 0.0
+	for i in range(out.size()):
+		var f := float(i) / out.size()
+		low += (rng.randf_range(-1.0, 1.0) - low) * lerpf(0.55, 0.08, sqrt(f))
+		out[i] = low * minf(f * 30.0, 1.0) * exp(-f * 3.0) * (1.0 - f) * gain * 1.6
 	return out
 
 
