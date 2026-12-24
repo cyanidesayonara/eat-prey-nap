@@ -15,6 +15,9 @@ ID and the signing key are chosen.
 
 **Price:** free, donations allowed
 
+**Pictures:** `tools/store_art.gd` draws the cover and the screenshots into
+`build/art/`; `tools/clip.gd` films a hunt.
+
 ## Description
 
 Put a tablet flat on the floor and let your cat hunt.

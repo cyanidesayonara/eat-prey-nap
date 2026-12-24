@@ -47,7 +47,8 @@ src/screen.gd           pixels <-> mm, safe area
 src/settings.gd         the human's choices, user://settings.cfg
 tests/                  test_*.gd, headless, all run by CI; prey_check.gd has
                         what every prey must pass
-tools/                  run_tests.sh, android_export.sh, itch_export.sh, site_build.sh, site_media.gd, make_icon.gd, make_ico.py, shots.gd
+tools/                  run_tests.sh, android_export.sh, itch_export.sh, site_build.sh, site_media.gd, make_icon.gd, make_ico.py, shots.gd, store_art.gd (store pictures, into build/art), clip.gd (a filmed hunt)
+store/                  the store pages' text, and Android's icon layers
 ```
 
 ## Things that are easy to break
