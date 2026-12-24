@@ -11,10 +11,11 @@ func _initialize() -> void:
 	order({
 		Fish.HIDDEN: [Fish.TELL], Fish.TELL: [Fish.RISE, Fish.SINK], Fish.RISE: [Fish.GLIDE],
 		Fish.GLIDE: [Fish.HOVER, Fish.DASH, Fish.SINK, Fish.GLIDE],
-		Fish.HOVER: [Fish.GLIDE, Fish.DASH], Fish.DASH: [Fish.HOVER, Fish.SINK],
+		Fish.HOVER: [Fish.GLIDE, Fish.DASH], Fish.DASH: [Fish.HOVER, Fish.GLIDE, Fish.SINK],
 		Fish.SINK: [Fish.HIDDEN],
 	})
 	irregular()
+	never_stuck()
 	stays_in([Fish.HOVER])
 	paws(Fish.GLIDE)
 	cat()
@@ -104,6 +105,8 @@ func _flight() -> void:
 	check(away > 30, "from a paw at its nose it turns and flees (%d of 40)" % away)
 	check(fast > 300.0, "fast (%.0f mm/s)" % fast)
 	var b := make(6)
-	run_to(b, Fish.GLIDE)
+	# not where it would hang half under a pad
+	while not (b.state == Fish.GLIDE and b._can_stop()):
+		b.step(DT)
 	b.stalk(b.pos + b.dir() * 40.0)
 	check(b.state == Fish.HOVER, "a stalking paw makes it hang still")

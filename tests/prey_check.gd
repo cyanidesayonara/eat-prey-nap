@@ -103,6 +103,28 @@ func stays_in(still: Array) -> void:
 	check(homes > 8, "and gets home there too (%d times)" % homes)
 
 
+# no state may last for ever, in any size or on any screen
+func never_stuck() -> void:
+	var longest := 0.0
+	var where := ""
+	var most := 0.0
+	for s in range(24):
+		var b := make(500 + s, [28.0, 40.0, 55.0][s % 3])
+		if s % 4 == 3:
+			b.resize(Rect2(0, 0, 150, 70), 55.0)
+		var away := 0.0
+		for i in range(60 * 240):
+			b.step(DT)
+			b.events.clear()
+			if b.t > longest:
+				longest = b.t
+				where = names[b.state]
+			away = 0.0 if b.state == Prey.HIDDEN else away + DT
+			most = maxf(most, away)
+	check(longest < 9.0, "no state lasts for ever (%.1f s of %s)" % [longest, where])
+	check(most < 75.0, "nor does an outing (%.0f s)" % most)
+
+
 func paws(out: int) -> void:
 	var b := make(7)
 	check(run_to(b, out), "comes out")

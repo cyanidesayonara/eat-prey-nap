@@ -14,6 +14,7 @@ func _initialize() -> void:
 		Bug.HOP: [Bug.STOP], Bug.BOLT: [Bug.TUCK], Bug.TUCK: [Bug.HIDDEN],
 	})
 	irregular()
+	never_stuck()
 	stays_in([Bug.STOP, Bug.DEAD])
 	paws(Bug.STOP)
 	cat()
@@ -70,6 +71,7 @@ func _runs() -> void:
 
 func _near_miss() -> void:
 	var did := {}
+	var shortest := INF
 	var shook := 0.0
 	var after := {}
 	var near := 0
@@ -83,6 +85,8 @@ func _near_miss() -> void:
 			if b.state in [Bug.DEAD, Bug.HOP, Bug.BOLT]:
 				break
 		did[b.state] = did.get(b.state, 0) + 1
+		if b.state == Bug.HOP:
+			shortest = minf(shortest, b._hop)
 		if b.state == Bug.DEAD:
 			var at := b.pos
 			while b.state == Bug.DEAD:
@@ -93,6 +97,7 @@ func _near_miss() -> void:
 	check(after.keys() == [Bug.BOLT], "after playing dead it bolts")
 	check(did.size() == 3 and did.get(Bug.DEAD, 0) > 25 and did.get(Bug.HOP, 0) > 12 and did.get(Bug.BOLT, 0) > 12,
 		"a near miss: it plays dead, hops or bolts %s" % [did])
+	check(shortest >= Bug.HOP_LEAST, "every hop goes somewhere, walls or not (%.0f mm)" % shortest)
 	check(shook == 0.0, "playing dead it does not stir")
 	var b := make(9)
 	run_to(b, Bug.STOP)
@@ -100,7 +105,7 @@ func _near_miss() -> void:
 	check(b.press(b.pos) in ["pin", "slip"], "and playing dead does not save it from a paw")
 	b = make(10)
 	run_to(b, Bug.STOP)
-	b._hop_to(b.pos + Vector2(80, 0))
+	b._hop_off(0.0)
 	for i in range(6):
 		b.step(DT)
 	check(b.air > 0.3 and b.press(b.pos) in ["pin", "slip"] and b.air == 0.0, "a paw catches it in the air")

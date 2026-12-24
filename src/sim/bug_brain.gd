@@ -30,6 +30,7 @@ const ZIG := [0.3, 0.75]         # rad, off the straight line home
 const ZIG_TIME := [0.09, 0.22]
 const HOP_SPEED := 330.0
 const HOP_FAR := [65.0, 120.0]
+const HOP_LEAST := 45.0          # a wall in the way: it tries another direction
 const DEAD_CHANCE := 0.45        # after a near miss
 const HOP_CHANCE := 0.25
 const FEINT_HOP := [0.03, 0.10]  # at a stop, shy and bold
@@ -81,7 +82,7 @@ func _bolt() -> void:
 			if roll < DEAD_CHANCE and not _under(pos):
 				_enter_dead()
 			elif roll < DEAD_CHANCE + HOP_CHANCE:
-				_hop_to(pos + (pos - _threat).normalized().rotated(rng.randf_range(-0.6, 0.6)) * _range(HOP_FAR))
+				_hop_off((pos - _threat).angle() + rng.randf_range(-0.6, 0.6))
 				_legs = 99       # enough excitement: home after this
 			else:
 				_flee()
@@ -163,7 +164,7 @@ func _after_stop() -> void:
 	if done or _legs > lerpf(MAX_LEGS[0], MAX_LEGS[1], boldness):
 		_bolt_to(_other_mound(mound) if rng.randf() < 0.7 else mound)
 	elif rng.randf() < lerpf(FEINT_HOP[0], FEINT_HOP[1], boldness):
-		_hop_to(pos + Vector2.from_angle(rng.randf() * TAU) * _range(HOP_FAR))
+		_hop_off(rng.randf() * TAU)
 	else:
 		_run_to(_ahead())
 
@@ -218,8 +219,19 @@ func _step_bolt(dt: float) -> void:
 		_enter_tuck()
 
 
+# this way, or as near to it as there is room for a real hop
+func _hop_off(way: float) -> void:
+	var far := _range(HOP_FAR)
+	for turn: float in [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, PI]:
+		var p := _open(pos + Vector2.from_angle(way + turn) * far)
+		if p.distance_to(pos) >= HOP_LEAST and not _under(p):
+			_hop_to(p)
+			return
+	_flee()
+
+
 func _hop_to(p: Vector2) -> void:
-	_target = _open(p)
+	_target = p
 	_hop = maxf(pos.distance_to(_target), 1.0)
 	heading = (_target - pos).angle()
 	_react = -1.0

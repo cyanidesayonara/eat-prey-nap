@@ -26,10 +26,13 @@ const FLICK_MAX := 170.0
 const FLICK_GAP := 0.8
 const TURN := 1.7                # rad/s while gliding
 const HOME_TURN := 3.0
-const WALL_TURN := 5.0         # close to the side of the screen
+const WALL_TURN := 5.0         # close to the side of the screen, or soon to be
+const WALL_AHEAD := 0.4          # s: how soon
+const WALL := 0.55               # of its length: this close
 const FLICK_AHEAD := 1.3         # rad: further round than this it turns first, then pushes
 const SPOTS := 5                 # places it weighs up; it likes one ahead
 const TURN_MAX := [7.0, 16.0]    # to arrive at a spot, or in time under a pad
+const RISE_TIME := [0.7, 2.0]    # and at most, if it comes up beside another pad
 const DASH_BEND := 0.09          # s it takes to bend round before the push
 const DASH_TURN := 24.0
 const DASH_SPEED := 540.0
@@ -122,7 +125,7 @@ func _step_own(dt: float) -> void:
 		RISE:
 			depth = SHADOW * (1.0 - smoothstep(0.0, dur, t))
 			_swim(dt, TURN)
-			if t >= dur and not _under(pos):
+			if t >= dur and (not _under(pos) or t >= RISE_TIME[1]):
 				_enter_glide(_spot())
 		GLIDE:
 			_step_glide(dt)
@@ -165,7 +168,7 @@ func _after_tell() -> void:
 		_enter_sink()
 		return
 	_target = mounds[mound] + out_dir * (mound_r + length * 1.2)
-	_go(RISE, 0.7)
+	_go(RISE, RISE_TIME[0])
 	_flick()
 
 
@@ -173,7 +176,7 @@ func _enter_glide(p: Vector2, home := false) -> void:
 	_target = p
 	_home_now = home
 	_go(GLIDE, INF if home else _irregular(2.4, 1.2, 5.0))
-	_flick()
+	_flick_in = 0.0          # as soon as it faces the right way
 
 
 func _step_glide(dt: float) -> void:
@@ -181,8 +184,11 @@ func _step_glide(dt: float) -> void:
 	if _home_now:
 		if pos.distance_to(_target) < mound_r * 0.8:
 			_enter_sink()
-	elif (_there() or t >= dur) and _can_stop():
-		_after_glide()
+	elif _there() or t >= dur:
+		if _can_stop():
+			_after_glide()
+		else:
+			_enter_glide(_spot())        # not here: swim on
 
 
 func _after_glide() -> void:
@@ -246,10 +252,11 @@ func _step_dash(dt: float) -> void:
 	if _home_now:
 		if far < mound_r * 0.8 or t >= dur:
 			_enter_sink()
-	elif _there() and _can_stop():
-		_enter_hover()
-	elif t >= dur:
-		_go_home()
+	elif _there() or t >= dur:
+		if _can_stop():
+			_enter_hover()
+		else:
+			_enter_glide(_spot())
 
 
 func _enter_sink() -> void:
@@ -270,7 +277,8 @@ func _flick() -> void:
 # forward, braked by the water, turning towards the target in a curve
 func _swim(dt: float, turn: float, flicks := true) -> void:
 	var to := _target - pos
-	if turn > 0.0 and not _home_now and not area.grow(-length * 0.55).has_point(pos):
+	var open := area.grow(-length * WALL)
+	if turn > 0.0 and not _home_now and not (open.has_point(pos) and open.has_point(pos + dir() * _v * WALL_AHEAD)):
 		turn = maxf(turn, WALL_TURN)
 		if dir().dot(area.get_center() - pos) < 0.0:
 			to = area.get_center() - pos
@@ -305,10 +313,12 @@ func _there() -> bool:
 	return pos.distance_to(_target) < maxf(length * 0.35, _v / BRAKE)
 
 
-# braking now, it would come to rest in plain sight, and not pass under a pad
+# braking now, it would come to rest in plain sight, clear of the side of the
+# screen, and not pass under a pad
 func _can_stop() -> bool:
 	var rest := pos + dir() * (_v / BRAKE + DRIFT / DRAG)
-	rest = rest.clamp(area.position, area.end)
+	if not area.grow(-length * WALL * 0.6).has_point(rest):
+		return false
 	for m in mounds:
 		if _under(Geometry2D.get_closest_point_to_segment(m, pos, rest)):
 			return false
