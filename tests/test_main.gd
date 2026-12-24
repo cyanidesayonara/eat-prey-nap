@@ -140,6 +140,7 @@ func _run() -> void:
 	_click(MOUSE_BUTTON_LEFT, Vector2.ZERO, false)
 
 	_whole_session()
+	_other_prey()
 
 	# safe area
 	Screen.test_insets = Vector4(60, 30, 40, 20)
@@ -189,6 +190,35 @@ func _whole_session() -> void:
 		m._process(1.0 / 60.0)
 	check(not m.playing and m.start.visible, "the corners lead out of the dark")
 	check(m.start.report == numbers and "1 catches" in numbers, "the report is the hunt's: " + m.start.report)
+
+
+# the bug and the fish, through the same screen
+func _other_prey() -> void:
+	for k in range(1, 3):
+		m.to_start()
+		_tap_button("prey%d" % k)
+		var kind: String = m.Settings.PREY[k]
+		check(m.settings.prey == k, "%s is chosen" % kind)
+		_tap_button("play")
+		check(m.brain.get_script() == m.BRAINS[k] and m.prey == m.views[k], "%s plays" % kind)
+		check(m.prey.visible and not m.views[0].visible, "and the mouse does not show")
+		for i in range(60 * 60):
+			m._process(1.0 / 60.0)
+			if m.brain.is_out() and m.brain.t > 0.2:
+				break
+		_touch(0, m.brain.pos * m.ppm, true)
+		_touch(0, Vector2.ZERO, false)
+		check(m.brain.difficulty.good_tries == 1, "a touch on the %s is a good try" % kind)
+		m.session.hunt = 1.0
+		for i in range(60 * 200):
+			m._process(1.0 / 60.0)
+			if m.session.phase == Session.EAT:
+				break
+		check(m.session.phase == Session.EAT and m.brain.is_home(), "the %s goes home for the treat" % kind)
+	m.to_start()
+	_tap_button("prey0")
+	_tap_button("play")
+	check(m.prey == m.views[0] and m.views[0].visible, "and back to the mouse")
 
 
 func _run_until_sniff() -> void:

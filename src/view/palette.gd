@@ -6,11 +6,11 @@ extends RefCounted
 # Only the prey stands out; border, mounds and crumbs stay close to the field.
 
 const ALL: Array[Dictionary] = [
-	{"name": "Straw field, ink-blue mouse", "field": Color("e9d9a0"), "border": Color("d9c789"),
+	{"name": "Straw field, ink-blue prey", "field": Color("e9d9a0"), "border": Color("d9c789"),
 		"mound": Color("c8b06c"), "lip": Color("b59c58"), "crumb": Color("b1954c"), "prey": Color("121b48")},
-	{"name": "Ink-blue field, pale-yellow mouse", "field": Color("152150"), "border": Color("1c2959"),
+	{"name": "Ink-blue field, pale-yellow prey", "field": Color("152150"), "border": Color("1c2959"),
 		"mound": Color("2d3b78"), "lip": Color("3b4a8a"), "crumb": Color("475697"), "prey": Color("f6ebb4")},
-	{"name": "Grey field, near-black mouse", "field": Color("979797"), "border": Color("888888"),
+	{"name": "Grey field, near-black prey", "field": Color("979797"), "border": Color("888888"),
 		"mound": Color("767676"), "lip": Color("696969"), "crumb": Color("646464"), "prey": Color("0b0b0e")},
 ]
 

@@ -34,13 +34,19 @@ features: it holds the principle, the scope and the milestones.
 
 ```
 main.gd, main.tscn      start screen <-> play; input, pause, Back, options
-src/sim/                mouse_brain.gd (the chase), difficulty.gd, session.gd (prey, eat, nap). Pure: no nodes
+src/sim/                prey_brain.gd (cover, paws, pins, boldness: any prey);
+                        mouse_brain.gd, bug_brain.gd, fish_brain.gd (their
+                        chases); difficulty.gd; session.gd (prey, eat, nap).
+                        Pure: no nodes
 src/input/paws.gd       touches -> paws, resting pads, the corner exit
-src/view/               palettes, mouse, mounds, floor and border, start screen, treat and nap
+src/view/               prey_view.gd and one view per prey; palettes, mounds
+                        (also leaves and lily pads), floor and border, start
+                        screen, treat and nap
 src/audio/sfx.gd        synthesized sounds (autoload Sfx)
 src/screen.gd           pixels <-> mm, safe area
 src/settings.gd         the human's choices, user://settings.cfg
-tests/                  test_*.gd, headless, all run by CI
+tests/                  test_*.gd, headless, all run by CI; prey_check.gd has
+                        what every prey must pass
 tools/                  run_tests.sh, android_export.sh, itch_export.sh, site_build.sh, site_media.gd, make_icon.gd, make_ico.py, shots.gd
 ```
 
@@ -54,7 +60,7 @@ tools/                  run_tests.sh, android_export.sh, itch_export.sh, site_bu
 - **No mouse/touch emulation.** Both project settings are off, or a touch would
   land twice. So Godot's `Button` does not see touches; the start screen hit
   tests its own rectangles.
-- **Mounds are drawn over the mouse.** The tail is reeled out only as far as
+- **Mounds are drawn over the prey.** The mouse's tail is reeled out only as far as
   the mound covers it, and kept straight under there (`tail_out`, `_step_tail`).
 - **Back does nothing during play**: cats swipe from the edges. `src/guard.gd`
   (Android pinning, PC fullscreen) and `site/guard.js` (web) keep the cat in;

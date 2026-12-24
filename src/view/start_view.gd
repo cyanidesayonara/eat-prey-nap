@@ -1,6 +1,6 @@
 extends Node2D
 
-# The start screen, for the human: pick a mode, palette, size; check the
+# The start screen, for the human: pick a mode, prey, palette, size; check the
 # ruler. Draws in pixels and takes presses from main.gd, so touch and mouse
 # work alike without emulation.
 
@@ -37,8 +37,12 @@ func step(dt: float) -> void:
 func layout() -> void:
 	buttons.clear()
 	# mm, shrunk on small screens
-	var m := minf(ppm, minf(area.size.y / 134.0, area.size.x / (WIDTH + 10.0)))
+	var m := minf(ppm, minf(area.size.y / 145.0, area.size.x / (WIDTH + 10.0)))
 	var rows := [[["play", "Play", false], ["watch", "Watch only", false]]]
+	var prey := []
+	for i in range(Settings.PREY.size()):
+		prey.append(["prey%d" % i, Settings.PREY[i].capitalize(), settings.prey == i])
+	rows.append(prey)
 	for i in range(Palette.ALL.size()):
 		rows.append([["palette%d" % i, Palette.ALL[i]["name"], settings.palette == i]])
 	var sizes := []

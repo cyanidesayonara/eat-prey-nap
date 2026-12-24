@@ -1,17 +1,18 @@
 // Keeps a cat in the web game while it plays. src/guard.gd calls on() when
-// play starts and off() when the human leaves.
+// play starts, rest() when the session goes dark and off() when the human leaves.
 //
 // - fullscreen, and back into it at the next paw if something ends it
 // - Back (button, gesture, key) is swallowed
 // - closing or reloading the tab asks first
 // - Esc reaches the game where the browser allows it (Chromium, fullscreen)
-// - landscape, screen kept on, no long-press menu, no pull to refresh
+// - landscape, no long-press menu, no pull to refresh
+// - screen kept on until rest(): after the dark it may sleep
 //
 // A page cannot block the system: home and app-switch gestures, or a tab's
 // own close button. For those: Android's screen pinning, iPad's Guided Access.
 (function () {
   'use strict';
-  let active = false, trapped = false, lock = null;
+  let active = false, resting = false, trapped = false, lock = null;
   const quiet = p => { if (p && p.catch) p.catch(() => {}); };
 
   function fullscreen() {
@@ -26,13 +27,17 @@
   }
 
   async function awake() {
-    if (!active || lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    if (!active || resting || lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
     try {
       const got = await navigator.wakeLock.request('screen');
-      if (!active) { quiet(got.release()); return; }
+      if (!active || resting) { quiet(got.release()); return; }
       lock = got;
       lock.addEventListener('release', () => { lock = null; });
     } catch (e) { /* low battery, or not allowed here */ }
+  }
+
+  function letSleep() {
+    if (lock) { quiet(lock.release()); lock = null; }
   }
 
   function trap() {
@@ -61,12 +66,13 @@
   document.head.append(css);
 
   window.EPNGuard = {
-    on() { active = true; trap(); fullscreen(); awake(); },
+    on() { active = true; resting = false; trap(); fullscreen(); awake(); },
+    rest() { resting = true; letSleep(); },
     off() {
       active = false;
       if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
       if (document.fullscreenElement) quiet(document.exitFullscreen());
-      if (lock) { quiet(lock.release()); lock = null; }
+      letSleep();
       if (trapped) history.back();
     },
     get active() { return active; }

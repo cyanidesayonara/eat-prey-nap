@@ -2,13 +2,14 @@
 
 A free tablet game for cats, formerly Trivial Purrsuit. The player is the cat.
 
-A mouse hides, shows its ears, peeks, sniffs about, freezes and bolts. The cat
+A mouse hides, shows its ears, peeks, sniffs about, freezes and bolts. Or a bug
+runs, stops and plays dead; or a fish glides, sinks and fades. The cat
 stalks and pounces. No ads, no accounts, no purchases, no internet.
 
 This is a new game made with Godot. The Flutter prototype is kept at the tag
 [`flutter-legacy`](https://github.com/cyanidesayonara/eat-prey-nap/tree/flutter-legacy).
 
-**State:** one mouse and a full session (hunt, treat, nap). Not on any store yet.
+**State:** a mouse, a bug, a fish and a full session (hunt, treat, nap). Not on any store yet.
 The plan is in [PROJECT.md](PROJECT.md).
 
 ## Run it
@@ -38,10 +39,10 @@ goes fullscreen. In a browser it also swallows Back, asks before the tab
 closes and returns to fullscreen at the next paw, but no web page can block the
 system's own gestures: use the Android app, or Guided Access on an iPad.
 
-The start screen has the three palettes, the three mouse sizes, the length of
+The start screen has the three prey, the three palettes, the three sizes, the length of
 the hunt and a 50 mm ruler. Hold a real ruler against it and correct it, or the sizes are off.
 
-Options go after a `--`: `--play`, `--watch`, `--palette=0..2`, `--size=0..2`,
+Options go after a `--`: `--play`, `--watch`, `--prey=mouse|bug|fish`, `--palette=0..2`, `--size=0..2`,
 `--dpi=N`, `--seed=N`, `--minutes=N` (the hunt; 0 has no end), `--windowed`.
 
 ## Test it

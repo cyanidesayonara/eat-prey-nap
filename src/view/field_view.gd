@@ -3,14 +3,14 @@ extends Node2D
 # The floor: one flat colour, crumbs, and a faint border made of a looping
 # mouse tail with paw prints. Redrawn only when something on it changes.
 
-const Brain := preload("res://src/sim/mouse_brain.gd")
+const Prey := preload("res://src/sim/prey_brain.gd")
 
 const BORDER_IN := 4.0       # mm from the window's edge
 const TAIL_W := 1.5
 const LOOP_EVERY := 46.0
 const LOOP_R := 4.0
 
-var brain: Brain
+var brain: Prey
 var pal: Dictionary
 var ppm := 4.0
 var bounds := Rect2()        # the whole window, mm

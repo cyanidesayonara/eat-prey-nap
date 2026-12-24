@@ -31,6 +31,18 @@ The model is a favourite video of one cat's:
 - **Boldness:** ignored for a while, it hides less, comes out further and
   feints more. Any paw makes it shy again.
 
+The bug and the fish share the rules for paws, difficulty and boldness
+(`src/sim/prey_brain.gd`) and fixed places to hide. The rest is their own:
+
+- **Bug** (`bug_brain.gd`), under leaves: `hidden > tell > poke > run ~ stop >
+  bolt > tuck`. Two feelers show first. Short dead straight runs, dead stops,
+  sharp turns, often along an edge. A near miss makes it play dead, hop with a
+  buzz, or bolt in zigzags. Pinned, it is on its back.
+- **Fish** (`fish_brain.gd`), under lily pads: `hidden > tell > rise > glide ~
+  hover > dash > sink`. A faint shadow and one ripple show first. Each flick of
+  the tail pushes, the water brakes, and it turns in curves. A near miss bends
+  it round and shoots it off. It sinks and fades before it counts as hidden.
+
 ## A session (M2)
 
 Prey (hunt, ending in an easy catch) > eat (tell the human to give a treat) >
@@ -84,7 +96,7 @@ Not in v1: laser dot, camera, ads, accounts, purchases, iOS.
   and none leaves the app. Passed on Santtu's word, 2026-12-24: some cats
   approve, build the full game. No numbers were written down.
 - **M2 Full session.** Prey, eat, nap.
-- **M3 Bug and fish.**
+- **M3 Bug and fish.** Built; no cat has seen them yet.
 - **M4 Hardening.**
 - **M5 itch.** First public release, the way Leash Resistance does it: CI
   pushes a channel per build on a version tag. See below.
@@ -133,7 +145,7 @@ Also seen: EAT. SLEEP. PREY. (US, pet food) and the app Eat Prey Live.
 - **Privacy policy.** `PRIVACY_POLICY.md` and `site/privacy/` say the same
   thing; change both together, and whenever what the game stores changes.
 - **Numbers.** Everything in the constants at the top of
-  `src/sim/mouse_brain.gd` is a guess until a cat has played.
+  the files in `src/sim/` is a guess until a cat has played.
 
 ## How M1 is measured
 
