@@ -115,6 +115,17 @@ func _run() -> void:
 	m._process(0.016)
 	check(m.play_t > t, "and goes on")
 
+	# a tablet that slept wakes with the whole night in one frame
+	var hunted: float = m.session.hunted
+	m._process(3600.0)
+	check(m.session.hunting() and m.session.hunted - hunted < 1.0, "a long sleep does not use up the hunt (%.0f s)" % (m.session.hunted - hunted))
+	_touch(0, Vector2(8, 8), true)
+	_touch(1, Vector2(m.get_viewport_rect().size) - Vector2(8, 8), true)
+	m._process(5.0)
+	check(m.playing, "nor does one slow frame count as holding the corners")
+	_touch(0, Vector2.ZERO, false)
+	_touch(1, Vector2.ZERO, false)
+
 	# the corners, through real touches
 	var win: Vector2 = m.get_viewport_rect().size
 	_touch(0, Vector2(8, 8), true)

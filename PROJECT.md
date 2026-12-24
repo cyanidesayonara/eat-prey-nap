@@ -97,7 +97,10 @@ Not in v1: laser dot, camera, ads, accounts, purchases, iOS.
   approve, build the full game. No numbers were written down.
 - **M2 Full session.** Prey, eat, nap.
 - **M3 Bug and fish.** Built; no cat has seen them yet.
-- **M4 Hardening.**
+- **M4 Hardening.** Done without a device: broken settings files, a tablet that
+  sleeps in the middle of a hunt, windows from 200 px to 3000 px at any density,
+  ten hours of play with no growth in memory. Left for the tablet: pinning
+  together with sleep, the real frame rate, heat and battery.
 - **M5 itch.** First public release, the way Leash Resistance does it: CI
   pushes a channel per build on a version tag. See below.
 - **M6 Play release.** New account, so probably 12 testers for 14 days.
