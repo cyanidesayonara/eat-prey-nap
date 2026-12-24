@@ -37,7 +37,7 @@ func step(dt: float) -> void:
 func layout() -> void:
 	buttons.clear()
 	# mm, shrunk on small screens
-	var m := minf(ppm, minf(area.size.y / 122.0, area.size.x / (WIDTH + 10.0)))
+	var m := minf(ppm, minf(area.size.y / 134.0, area.size.x / (WIDTH + 10.0)))
 	var rows := [[["play", "Play", false], ["watch", "Watch only", false]]]
 	for i in range(Palette.ALL.size()):
 		rows.append([["palette%d" % i, Palette.ALL[i]["name"], settings.palette == i]])
@@ -45,6 +45,11 @@ func layout() -> void:
 	for i in range(Settings.SIZES_MM.size()):
 		sizes.append(["size%d" % i, "%d mm" % int(Settings.SIZES_MM[i]), settings.size == i])
 	rows.append(sizes)
+	var hunts := []
+	for i in range(Settings.HUNTS_MIN.size()):
+		var minutes := int(Settings.HUNTS_MIN[i])
+		hunts.append(["hunt%d" % i, "%d min" % minutes if minutes > 0 else "No end", settings.hunt == i])
+	rows.append(hunts)
 	var last := [["dpi-", "Ruler shorter", false], ["dpi+", "Ruler longer", false],
 		["sound", "Sound on" if settings.sound else "Sound off", settings.sound]]
 	if can_pin:

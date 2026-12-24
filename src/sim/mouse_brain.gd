@@ -38,6 +38,9 @@ const CAUGHT_TIME := 2.6
 const IGNORED_START := 6.0       # seconds without a paw before it gets bolder
 const IGNORED_FULL := 40.0
 const WATCH_BOLDNESS := 0.55
+const TIRED_BOLDNESS := 0.9      # the last one of a session: out more, further ...
+const TIRED_PACE := 0.6          # ... slower on its feet ...
+const TIRED_REACT := 0.4         # ... and it lets a paw come closer
 const MAX_CRUMBS := 5
 const MAX_LEGS := 5              # sniff/creep rounds before it must run home
 
@@ -46,6 +49,8 @@ var difficulty := Difficulty.new()
 var area := Rect2(0, 0, 270, 170)
 var length := 40.0               # body without the tail
 var watch := false               # watch mode: no touch at all
+var tired := false               # the last one: the next good try is a catch
+var done := false                # goes home when it can, and stays there
 
 var mounds: Array[Vector2] = []
 var mound_r := 30.0
@@ -106,6 +111,11 @@ func resize(area_mm: Rect2, len_mm: float) -> void:
 		_enter_hidden()
 
 
+# under a mound, with nothing showing
+func is_home() -> bool:
+	return state == HIDDEN
+
+
 func is_out() -> bool:
 	return state in [PEEK, SNIFF, CREEP, FREEZE, DART, HIDE]
 
@@ -136,7 +146,7 @@ func press(p: Vector2) -> String:
 	if watch:
 		return "ignored"
 	ignored = 0.0
-	if state in [PINNED, CAUGHT]:
+	if state in [PINNED, CAUGHT] or (done and state == HIDDEN):
 		return "ignored"
 	if state in [HIDDEN, TELL]:
 		if p.distance_to(mounds[mound]) < mound_r + HIT_PAD:
@@ -147,7 +157,7 @@ func press(p: Vector2) -> String:
 	var d := distance_to(p)
 	if d <= hit_radius():
 		return _hit(p)
-	if d <= hit_radius() + REACT_NEAR * lerpf(1.0, 0.7, boldness):
+	if d <= hit_radius() + REACT_NEAR * (TIRED_REACT if tired else lerpf(1.0, 0.7, boldness)):
 		_startle(p)
 		return "near"
 	if d <= REACT_FAR and state in [SNIFF, CREEP]:
@@ -180,7 +190,7 @@ func stalk(p: Vector2) -> void:
 
 
 func _hit(p: Vector2) -> String:
-	var caught := rng.randf() < difficulty.chance()
+	var caught := tired or rng.randf() < difficulty.chance()
 	difficulty.record(caught)
 	_react = -1.0
 	_threat = p
@@ -199,7 +209,7 @@ func _startle(p: Vector2) -> void:
 	if state in [DART, HIDE] or _react >= 0.0:
 		return
 	_threat = p
-	_react = _range(REACT_DELAY) / difficulty.pace()
+	_react = _range(REACT_DELAY) / _pace()
 
 
 # pawing at the mound it is under: it slips out of another one, soon
@@ -229,6 +239,8 @@ func _step(dt: float) -> void:
 	_grace = maxf(0.0, _grace - dt)
 	ignored += dt
 	boldness = WATCH_BOLDNESS if watch else smoothstep(IGNORED_START, IGNORED_FULL, ignored)
+	if tired:
+		boldness = maxf(boldness, TIRED_BOLDNESS)
 	speed = 0.0
 	if _react >= 0.0:
 		_react -= dt
@@ -240,7 +252,7 @@ func _step(dt: float) -> void:
 			return
 	match state:
 		HIDDEN:
-			if t >= dur:
+			if t >= dur and not done:
 				_enter_tell()
 		TELL:
 			if t >= dur:
@@ -316,7 +328,7 @@ func _step_peek(dt: float) -> void:
 	if t < dur:
 		return
 	# a shy mouse often goes back in
-	if rng.randf() < lerpf(0.30, 0.06, boldness):
+	if done or rng.randf() < lerpf(0.30, 0.06, boldness):
 		_enter_hide()
 	else:
 		_enter_sniff()
@@ -381,7 +393,7 @@ func _enter_freeze() -> void:
 
 func _after_freeze() -> void:
 	_legs += 1
-	if _legs < MAX_LEGS:
+	if _legs < MAX_LEGS and not done:
 		var roll := rng.randf()
 		var feint := lerpf(0.25, 0.45, boldness)
 		if roll < feint:
@@ -421,7 +433,7 @@ func _dart_to(p: Vector2, to_mound: bool, m := -1) -> void:
 
 
 func _step_dart(dt: float) -> void:
-	var v := DART_SPEED * difficulty.pace() * clampf(t / DART_RAMP, 0.15, 1.0)
+	var v := DART_SPEED * _pace() * clampf(t / DART_RAMP, 0.15, 1.0)
 	var to := _target - pos
 	# it jinks, less as it gets there
 	var jink := sin(t * 17.0 + _wobble) * 0.45 * clampf(to.length() / 80.0, 0.0, 1.0)
@@ -448,6 +460,10 @@ func _step_hide(dt: float) -> void:
 	tail_out = minf(tail_out, maxf(0.0, 1.0 - t / dur))
 	if t >= dur and pos.distance_to(mounds[mound]) < 1.0:
 		_enter_hidden()
+
+
+func _pace() -> float:
+	return difficulty.pace() * (TIRED_PACE if tired else 1.0)
 
 
 func _move(to: Vector2, v: float, dt: float) -> void:

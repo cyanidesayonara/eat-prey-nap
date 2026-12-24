@@ -35,7 +35,34 @@ func _initialize() -> void:
 	_boldness()
 	_watch()
 	_frame_rates()
+	_last_one()
 	finish()
+
+
+# the end of a session: easy to catch, then home for good
+func _last_one() -> void:
+	var caught := 0
+	for s in range(20):
+		var b := _make(s)
+		b.tired = true
+		_run_to(b, Brain.SNIFF)
+		b.press(b.pos)
+		caught += 1 if _run_to(b, Brain.CAUGHT, 2.0) else 0
+	check(caught == 20, "a tired mouse is caught at the first good try (%d of 20)" % caught)
+	var slowest := 0.0
+	for s in range(20):
+		var b := _make(s)
+		_run_to(b, Brain.SNIFF)
+		b.done = true
+		var t := 0.0
+		while not b.is_home() and t < 60.0:
+			b.step(DT)
+			t += DT
+		slowest = maxf(slowest, t)
+		for i in range(60 * 30):
+			b.step(DT)
+		check(b.is_home() and b.press(b.mounds[b.mound]) == "ignored", "done: it stays home (seed %d)" % s)
+	check(slowest < 30.0, "and it gets there soon (%.1f s)" % slowest)
 
 
 func _order() -> void:

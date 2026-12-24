@@ -1,6 +1,6 @@
 # Privacy policy for Eat Prey Nap
 
-*Last updated: 24 November 2026*
+*Last updated: 24 December 2026*
 
 Eat Prey Nap collects nothing about you or your cat.
 
@@ -8,7 +8,7 @@ Eat Prey Nap collects nothing about you or your cat.
 
 - It has no accounts, ads, analytics, tracking or purchases, and sends nothing
   anywhere. There is nothing to share or sell.
-- Your choices (palette, size, sound and screen calibration) are saved on your
+- Your choices (palette, size, length of the hunt, sound and screen calibration) are saved on your
   own device, or in your browser if you play there. Uninstalling the app, or
   clearing the site's data in your browser, removes them.
 - The results of the last session are shown to you and forgotten when you

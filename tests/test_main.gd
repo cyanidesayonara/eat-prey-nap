@@ -4,6 +4,7 @@ extends "res://tests/check.gd"
 # Back, pausing, safe area, and what the export promises.
 
 const Screen := preload("res://src/screen.gd")
+const Session := preload("res://src/sim/session.gd")
 const Brain := preload("res://src/sim/mouse_brain.gd")
 
 var m: Node2D
@@ -138,6 +139,8 @@ func _run() -> void:
 	check(m.brain.difficulty.good_tries == 1, "a click on the mouse is a good try")
 	_click(MOUSE_BUTTON_LEFT, Vector2.ZERO, false)
 
+	_whole_session()
+
 	# safe area
 	Screen.test_insets = Vector4(60, 30, 40, 20)
 	m.relayout()
@@ -149,6 +152,43 @@ func _run() -> void:
 	m.free()
 	await process_frame
 	finish()
+
+
+# prey, eat, nap: from the first mouse to the dark, and out again
+func _whole_session() -> void:
+	m.to_start()
+	_tap_button("hunt0")
+	check(m.settings.hunt == 0, "the length of the hunt is chosen")
+	_tap_button("play")
+	check(is_equal_approx(m.session.hunt, 180.0), "and used")
+	m.session.hunt = 5.0
+	for i in range(60 * 6):
+		m._process(1.0 / 60.0)
+	check(m.brain.tired, "the last mouse is tired")
+	for i in range(60 * 120):
+		m._process(1.0 / 60.0)
+		if m.brain.state == Brain.SNIFF:
+			break
+	_touch(0, m.brain.pos * m.ppm, true)
+	_touch(0, Vector2.ZERO, false)
+	check(m.brain.difficulty.catches == 1, "one good try catches it")
+	for i in range(60 * 10):
+		m._process(1.0 / 60.0)
+	check(m.session.phase == Session.EAT, "then it is time for a treat")
+	var numbers: String = m.start.report
+	_touch(0, m.brain.pos * m.ppm, true)
+	_touch(0, Vector2.ZERO, false)
+	check(m.brain.state == Brain.HIDDEN, "a paw brings nothing back")
+	for i in range(60 * 70):
+		m._process(1.0 / 60.0)
+	check(m.session.phase == Session.DARK, "then it is dark")
+	var win: Vector2 = m.get_viewport_rect().size
+	_touch(0, Vector2(8, 8), true)
+	_touch(1, win - Vector2(8, 8), true)
+	for i in range(125):
+		m._process(1.0 / 60.0)
+	check(not m.playing and m.start.visible, "the corners lead out of the dark")
+	check(m.start.report == numbers and "1 catches" in numbers, "the report is the hunt's: " + m.start.report)
 
 
 func _run_until_sniff() -> void:
