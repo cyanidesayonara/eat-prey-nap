@@ -133,7 +133,7 @@ Also seen: EAT. SLEEP. PREY. (US, pet food) and the app Eat Prey Live.
 - **Privacy policy.** `PRIVACY_POLICY.md` and `site/privacy/` say the same
   thing; change both together, and whenever what the game stores changes.
 - **Numbers.** Everything in the constants at the top of
-  `src/sim/mouse_brain.gd` is a guess until a cat has played.
+  `src/sim/prey_brain.gd` and `mouse_brain.gd` is a guess until a cat has played.
 
 ## How M1 is measured
 

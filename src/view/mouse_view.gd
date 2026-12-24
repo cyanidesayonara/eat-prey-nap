@@ -35,7 +35,7 @@ func reset_tail() -> void:
 func _step_tail(dt: float) -> void:
 	var rump := brain.pos - brain.dir() * brain.length * Brain.RUMP
 	var seg := brain.length * Brain.TAIL_LEN / float(TAIL_N - 1) * maxf(brain.tail_out, 0.02)
-	if tail.size() != TAIL_N or tail[0].distance_to(rump) > brain.length or brain.state <= Brain.TELL:
+	if tail.size() != TAIL_N or tail[0].distance_to(rump) > brain.length or brain.state in [Brain.HIDDEN, Brain.TELL]:
 		tail.resize(TAIL_N)
 		for i in range(TAIL_N):
 			tail[i] = rump - brain.dir() * seg * float(i)
