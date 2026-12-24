@@ -32,6 +32,7 @@ const StartView := preload("res://src/view/start_view.gd")
 const MOUSE_LEFT := 1000     # touch indexes for the PC's mouse buttons
 const MOUSE_RIGHT := 1001
 const DPI_STEP := 2.0
+const MAX_FRAME := 0.1       # s: a longer one is a hitch, or a tablet that slept
 # in the order of Settings.PREY
 const BRAINS: Array[GDScript] = [MouseBrain, BugBrain, FishBrain]
 
@@ -171,8 +172,8 @@ func to_start() -> void:
 
 
 func _report() -> void:
-	start.report = "Last time: %d:%02d, %d paws, %d good tries, %d catches, paws busy %d s." % [
-		int(session.hunted / 60.0), int(session.hunted) % 60, paws.swats,
+	start.report = "Last time, the %s: %d:%02d, %d paws, %d good tries, %d catches, paws busy %d s." % [
+		Settings.PREY[settings.prey], int(session.hunted / 60.0), int(session.hunted) % 60, paws.swats,
 		brain.difficulty.good_tries, brain.difficulty.catches, int(paws.active_t)]
 
 
@@ -211,7 +212,7 @@ func choose(id: String) -> void:
 			settings.pin = not settings.pin
 		"dpi-", "dpi+":
 			var now := ppm * Screen.MM_PER_INCH
-			settings.dpi = clampf(now + (DPI_STEP if id == "dpi+" else -DPI_STEP), 60.0, 900.0)
+			settings.dpi = clampf(now + (DPI_STEP if id == "dpi+" else -DPI_STEP), Settings.DPI[0], Settings.DPI[1])
 		_:
 			if id.begins_with("prey"):
 				settings.prey = int(id.trim_prefix("prey"))
@@ -293,6 +294,7 @@ func _process(delta: float) -> void:
 		return
 	if paused:
 		return
+	delta = minf(delta, MAX_FRAME)
 	play_t += delta
 	paws.step(delta)
 	if _esc:

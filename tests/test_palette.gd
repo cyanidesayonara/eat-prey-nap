@@ -4,10 +4,12 @@ extends "res://tests/check.gd"
 # everything else faint; no colour near a cat's neutral point.
 
 const Palette := preload("res://src/view/palette.gd")
+const Settings := preload("res://src/settings.gd")
 
 
 func _initialize() -> void:
 	check(Palette.ALL.size() == 3, "three palettes to compare")
+	check(Palette.ALL.size() == Settings.PALETTES, "and the saved choice knows how many")
 	for p in Palette.ALL:
 		var n: String = p["name"]
 		for rods: bool in [false, true]:
