@@ -304,6 +304,7 @@ func _enter_phase() -> void:
 			Sfx.play("treat", -8.0)
 		Session.DARK:
 			_keep_on(false)      # now the tablet may sleep
+			Guard.rest()
 	prey.queue_redraw()
 	rest.queue_redraw()
 

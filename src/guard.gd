@@ -26,6 +26,12 @@ static func enter(pin: bool) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
+# the session is over and dark: a browser may let the screen sleep again
+static func rest() -> void:
+	if OS.has_feature("web"):
+		_js("rest")
+
+
 static func leave() -> void:
 	if OS.has_feature("web"):
 		_js("off")
