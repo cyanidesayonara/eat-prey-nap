@@ -8,12 +8,13 @@ extends Node2D
 # start screen, as two held corners do.
 #
 # Options after a "--": --play --watch --palette=N --size=N --dpi=N --seed=N
-# --minutes=N (the hunt, 0 for no end) --prey=mouse|bug|fish
+# --minutes=N (the hunt, 0 for no end) --prey=mouse|bug|fish|mix
 
 const Prey := preload("res://src/sim/prey_brain.gd")
 const MouseBrain := preload("res://src/sim/mouse_brain.gd")
 const BugBrain := preload("res://src/sim/bug_brain.gd")
 const FishBrain := preload("res://src/sim/fish_brain.gd")
+const Mix := preload("res://src/sim/mix.gd")
 const Session := preload("res://src/sim/session.gd")
 const Paws := preload("res://src/input/paws.gd")
 const Guard := preload("res://src/guard.gd")
@@ -33,11 +34,14 @@ const MOUSE_LEFT := 1000     # touch indexes for the PC's mouse buttons
 const MOUSE_RIGHT := 1001
 const DPI_STEP := 2.0
 const MAX_FRAME := 0.1       # s: a longer one is a hitch, or a tablet that slept
-# in the order of Settings.PREY
+# in the order of Settings.PREY; its last one, the mix, is any of them
 const BRAINS: Array[GDScript] = [MouseBrain, BugBrain, FishBrain]
 
 var settings := Settings.new()
 var brain: Prey
+var kind := 0                  # which of BRAINS is out; in a mix it changes
+var mix: Mix
+var tries: Array[int] = []     # good tries at each kind
 var session := Session.new()
 var paws := Paws.new()
 var world := Node2D.new()
@@ -58,6 +62,8 @@ var windowed := false          # --windowed: no fullscreen while developing
 var _esc := false
 var _esc_t := 0.0
 var _crumb_count := -1
+var _went_home := false        # since the last one came out
+var _tries_seen := 0
 
 
 func _ready() -> void:
@@ -107,15 +113,58 @@ func _ready() -> void:
 
 # a new one of the chosen kind
 func _use_prey() -> void:
-	brain = BRAINS[settings.prey].new()
+	mix = Mix.new(seed_value) if settings.prey == Settings.MIX else null
+	kind = mix.next(BRAINS.size()) if mix else settings.prey
+	tries = [0, 0, 0]
+	_tries_seen = 0
+	_went_home = false
+	brain = BRAINS[kind].new()
+	brain.common = mix != null
 	brain.setup(Rect2(0, 0, 270, 170), Settings.SIZES_MM[settings.size], seed_value)
-	prey = views[settings.prey]
+	# plain mounds in a mix, whoever is under them: a floor that changed would
+	# move, and a cat could not lie in wait
+	mounds.kind = Settings.PREY[0 if mix else kind]
+	_show_prey()
+
+
+func _show_prey() -> void:
+	prey = views[kind]
 	for v in views:
 		v.visible = v == prey
 	field.brain = brain
 	prey.brain = brain
 	mounds.brain = brain
-	mounds.kind = Settings.PREY[settings.prey]
+	var pal: Dictionary = Palette.ALL[settings.palette]
+	prey.ppm = ppm
+	prey.color = pal["prey"]
+	prey.field = pal["field"]
+	prey.reset()
+
+
+# in a mix: once one is home, with nothing of it showing, another may take its
+# place. One that a paw chased from its mound is still the same one.
+func _step_mix(was: int) -> void:
+	if brain.state != Prey.HIDDEN:
+		_went_home = false
+		return
+	_went_home = _went_home or not was in [Prey.HIDDEN, Prey.TELL]
+	if not _went_home or not brain.is_home() or brain.done:
+		return
+	_went_home = false
+	var next := mix.next(BRAINS.size())
+	if next == kind:
+		return
+	_count_tries()
+	kind = next
+	var b: Prey = BRAINS[kind].new()
+	b.follow(brain)
+	brain = b
+	_show_prey()
+
+
+func _count_tries() -> void:
+	tries[kind] += brain.difficulty.good_tries - _tries_seen
+	_tries_seen = brain.difficulty.good_tries
 
 
 # --- layout -----------------------------------------------------------------
@@ -129,7 +178,6 @@ func relayout() -> void:
 		return               # a minimised window
 	var safe_mm := Rect2(safe.position / ppm, safe.size / ppm)
 	field.ppm = ppm
-	prey.ppm = ppm
 	mounds.ppm = ppm
 	# a size change that changes nothing must not whisk the mouse away
 	if brain.area != safe_mm or brain.length != Settings.SIZES_MM[settings.size]:
@@ -142,9 +190,7 @@ func relayout() -> void:
 	field.bounds = Rect2(Vector2.ZERO, win / ppm)
 	field.pal = pal
 	mounds.pal = pal
-	prey.color = pal["prey"]
-	prey.field = pal["field"]
-	prey.reset()
+	_show_prey()
 	rest.pal = pal
 	rest.ppm = ppm
 	rest.bounds = Rect2(Vector2.ZERO, win)
@@ -172,9 +218,11 @@ func to_start() -> void:
 
 
 func _report() -> void:
-	start.report = "Last time, the %s: %d:%02d, %d paws, %d good tries, %d catches, paws busy %d s." % [
-		Settings.PREY[settings.prey], int(session.hunted / 60.0), int(session.hunted) % 60, paws.swats,
-		brain.difficulty.good_tries, brain.difficulty.catches, int(paws.active_t)]
+	_count_tries()
+	var each := " (%d mouse, %d bug, %d fish)" % tries if mix else ""
+	start.report = "Last time, the %s: %d:%02d, %d paws, %d good tries%s, %d catches, paws busy %d s." % [
+		Settings.PREY[Settings.MIX if mix else kind], int(session.hunted / 60.0), int(session.hunted) % 60, paws.swats,
+		brain.difficulty.good_tries, each, brain.difficulty.catches, int(paws.active_t)]
 
 
 func to_play(watch: bool) -> void:
@@ -309,9 +357,12 @@ func _process(delta: float) -> void:
 		if session.phase == Session.NAP:
 			rest.queue_redraw()
 		return
+	var was := brain.state
 	brain.step(delta)
 	prey.step(delta)
 	_play_events()
+	if mix:
+		_step_mix(was)
 	if brain.crumbs.size() != _crumb_count:
 		_crumb_count = brain.crumbs.size()
 		field.queue_redraw()
@@ -338,7 +389,7 @@ func _keep_on(on: bool) -> void:
 
 func _play_events() -> void:
 	for e in brain.events:
-		Sfx.prey(Settings.PREY[settings.prey], e)
+		Sfx.prey(Settings.PREY[kind], e)
 	brain.events.clear()
 
 

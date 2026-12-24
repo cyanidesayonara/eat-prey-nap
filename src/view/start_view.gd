@@ -107,7 +107,10 @@ func _draw() -> void:
 	var small := int(h * 0.36)
 	_text(Vector2(left, y + h * 0.65), "The bar above should measure 50 mm. Drawing %d frames a second." % roundi(fps), small, pal["prey"])
 	_text(Vector2(left, y + h * 1.2), "To leave the game, hold two opposite corners for 2 seconds%s." % ("" if OS.has_feature("mobile") else ", or hold Esc"), small, pal["prey"])
-	_text(Vector2(left, y + h * 1.75), report, small, pal["prey"])
+	# a long one, as after a mix, is drawn smaller rather than cut off
+	var wide := ThemeDB.fallback_font.get_string_size(report, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x
+	var room := (buttons[-1]["rect"] as Rect2).end.x - left
+	_text(Vector2(left, y + h * 1.75), report, int(small * minf(1.0, room / maxf(wide, 1.0))), pal["prey"])
 
 
 func _text(at: Vector2, s: String, fs: int, col: Color) -> void:

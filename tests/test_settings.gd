@@ -27,7 +27,7 @@ func _initialize() -> void:
 		check(_same(_load(), fresh), "nonsense is ignored: " + text.replace("\n", " "))
 	_write("[play]\nprey=9\npalette=-4\nsize=2\n[screen]\ndpi=99999.0\n")
 	var odd := _load()
-	check(odd.prey == 2 and odd.palette == 0 and odd.size == 2, "numbers out of range are brought in, the rest kept")
+	check(odd.prey == Settings.PREY.size() - 1 and odd.palette == 0 and odd.size == 2, "numbers out of range are brought in, the rest kept")
 	check(odd.dpi == Settings.DPI[1], "and so is the ruler (%.0f)" % odd.dpi)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
 	check(_same(_load(), fresh), "no file: the defaults")

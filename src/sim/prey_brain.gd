@@ -15,6 +15,8 @@ enum { HIDDEN, PINNED, CAUGHT, TELL, OWN }
 const MAX_LEN_SHARE := 0.30      # prey length is capped at this share of the short side
 const MOUND_R := 0.58            # of a body length; hides the body
 const CRUMBS := 5
+# where its cover lies, as shares of the area, unless it has places of its own
+const PLACES: Array[Vector2] = [Vector2(0.0, 0.66), Vector2(1.0, 0.36), Vector2(0.56, 1.0), Vector2(0.34, 0.0)]
 const HIT_BODY := 0.22           # of a body length, round the spine
 const HIT_PAD := 10.0            # plus half a cat's paw
 const REACT_NEAR := 45.0         # a press this close to the body: run
@@ -40,6 +42,7 @@ var difficulty := Difficulty.new()
 var area := Rect2(0, 0, 270, 170)
 var length := 40.0               # body without the tail
 var watch := false               # watch mode: no touch at all
+var common := false              # Mix: one floor, whoever comes out; set before setup()
 var tired := false               # the last one: the next good try is a catch
 var done := false                # goes home when it can, and stays there
 
@@ -84,7 +87,7 @@ func resize(area_mm: Rect2, len_mm: float) -> void:
 	mound_r = length * MOUND_R
 	mounds.clear()
 	var inner := area.grow(-mound_r * 0.45)
-	for f in _places():
+	for f in (PLACES if common else _places()):
 		mounds.append(inner.position + inner.size * f)
 	pos = mounds[mound]
 	crumbs.clear()
@@ -93,11 +96,34 @@ func resize(area_mm: Rect2, len_mm: float) -> void:
 		_enter_hidden()
 
 
+# Mix: comes out in place of another that has just gone home. The floor, the
+# cat's record and the wait stay as they were.
+func follow(b: RefCounted) -> void:
+	common = b.common
+	rng = b.rng
+	difficulty = b.difficulty
+	area = b.area
+	length = b.length
+	mounds = b.mounds
+	mound_r = b.mound_r
+	crumbs = b.crumbs
+	mound = b.mound
+	pos = b.pos
+	watch = b.watch
+	tired = b.tired
+	done = b.done
+	boldness = b.boldness
+	ignored = b.ignored
+	_home = b._home
+	_go(HIDDEN, b.dur)
+	t = b.t
+
+
 # --- its own ----------------------------------------------------------------
 
 # where its cover lies: shares of the area
 func _places() -> Array[Vector2]:
-	return [Vector2(0.0, 0.66), Vector2(1.0, 0.36), Vector2(0.56, 1.0), Vector2(0.34, 0.0)]
+	return PLACES
 
 
 # crumbs on the floor, for a prey that eats them
@@ -367,7 +393,7 @@ func _open(p: Vector2) -> Vector2:
 func _scatter() -> void:
 	if crumbs.size() >= 2:
 		return
-	while crumbs.size() < _crumbs():
+	while crumbs.size() < (CRUMBS if common else _crumbs()):
 		crumbs.append(_open(area.position + area.size * Vector2(rng.randf(), rng.randf())))
 
 
